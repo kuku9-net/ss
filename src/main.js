@@ -27,13 +27,17 @@ const juliaParams = {
 
 // === Canvas Setup ===
 const threeCanvas = document.getElementById('threeCanvas');
+const gridCanvas = document.getElementById('gridCanvas');
+const gridCtx = gridCanvas.getContext('2d');
 const overlayCanvas = document.getElementById('overlayCanvas');
 const overlayCtx = overlayCanvas.getContext('2d');
 
 const width = window.innerWidth;
 const height = window.innerHeight;
-threeCanvas.width = overlayCanvas.width = width;
-threeCanvas.height = overlayCanvas.height = height;
+for(const c of [threeCanvas, gridCanvas, overlayCanvas]){
+    c.width = width;
+    c.height = height;
+}
 
 // === Renderer and Scene ===
 const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas });
@@ -115,23 +119,17 @@ function generateTicks(min, max, spacing, maxNum){
         : Math.ceil(ticks.length / 2);
     return ticks.filter((_, i) => (centerIndex + i) % s == 0);
 }
-
-function drawOverlay() {
-  overlayCtx.clearRect(0, 0, width, height);
-  overlayCtx.fillStyle = 'white';
-  overlayCtx.font = '14px sans-serif';
-  overlayCtx.fillText(`Zoom: ${(1/PARAMS.zoom).toFixed(4)}`, 10, 20);
-  overlayCtx.fillText(`Offset: (${PARAMS.offsetX.toFixed(2)}, ${PARAMS.offsetY.toFixed(2)})`, 10, 40);
-    overlayCtx.fillText(`C: ${PARAMS.uC_re.toFixed(2)}+${PARAMS.uC_im.toFixed(2)}i`, 10, 60);
+function drawGrid(){
+  gridCtx.clearRect(0, 0, width, height);
 
   const spacing = calculateGridSpacing(PARAMS.zoom);
-  overlayCtx.strokeStyle = 'rgba(255,255,255,0.2)';
-  overlayCtx.beginPath();
+  gridCtx.strokeStyle = 'rgba(255,255,255,0.2)';
+  gridCtx.beginPath();
 
-  overlayCtx.font = '10px monospace';
-  overlayCtx.fillStyle = 'rgba(255,255,255,0.5)';
-  overlayCtx.textAlign = 'center';
-  overlayCtx.textBaseline = 'top';
+  gridCtx.font = '10px monospace';
+  gridCtx.fillStyle = 'rgba(255,255,255,0.5)';
+  gridCtx.textAlign = 'center';
+  gridCtx.textBaseline = 'top';
 
   const aspect = width / height;
   const viewWidth = 2 * PARAMS.zoom * aspect;
@@ -158,26 +156,35 @@ function drawOverlay() {
   }
 
   const drawLine = (p, dx, dy) => {
-    overlayCtx.moveTo(p.x, p.y);
-    overlayCtx.lineTo(p.x + dx, p.y + dy);
+    gridCtx.moveTo(p.x, p.y);
+    gridCtx.lineTo(p.x + dx, p.y + dy);
   }
 
   for (let x of generateTicks(left, right, spacing, 5)) {
     const p = complexToScreen(x, bottom);
     drawLine(p, 0, 15);
-    overlayCtx.fillText(x.toFixed(2), p.x, 20);
+    gridCtx.fillText(x.toFixed(2), p.x, 20);
   }
 
-  overlayCtx.textAlign = 'left';
-  overlayCtx.textBaseline = 'middle';
+  gridCtx.textAlign = 'left';
+  gridCtx.textBaseline = 'middle';
 
   for (let y of generateTicks(top, bottom, spacing, 5)) {
     const p = complexToScreen(left, y);
     drawLine(p, 15, 0);
-    overlayCtx.fillText(y.toFixed(2), 20, p.y);
+    gridCtx.fillText(y.toFixed(2), 20, p.y);
   }
 
-  overlayCtx.stroke();
+  gridCtx.stroke();
+}
+
+function drawOverlay() {
+  overlayCtx.clearRect(0, 0, width, height);
+  overlayCtx.fillStyle = 'white';
+  overlayCtx.font = '14px sans-serif';
+  overlayCtx.fillText(`Zoom: ${(1/PARAMS.zoom).toFixed(4)}`, 10, 20);
+  overlayCtx.fillText(`Offset: (${PARAMS.offsetX.toFixed(2)}, ${PARAMS.offsetY.toFixed(2)})`, 10, 40);
+  overlayCtx.fillText(`C: ${PARAMS.uC_re.toFixed(2)}+${PARAMS.uC_im.toFixed(2)}i`, 10, 60);
 }
 
 
@@ -194,6 +201,7 @@ function animate() {
         }
     }
     renderer.render(scene, camera);
+    drawGrid();
     drawOverlay();
     requestAnimationFrame(animate);
 }
