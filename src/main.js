@@ -82,21 +82,14 @@ const material = new THREE.ShaderMaterial({
 scene.add(new THREE.Mesh(quad, material));
 
 // === Interaction: Zoom & Pan ===
-let isDragging = false;
-let lastMouse = { x: 0, y: 0 };
 
-overlayCanvas.addEventListener('mousedown', (e) => {
-  isDragging = true;
-  lastMouse = { x: e.clientX, y: e.clientY };
-});
-overlayCanvas.addEventListener('mouseup', () => { isDragging = false; });
 overlayCanvas.addEventListener('mousemove', (e) => {
-  if (!isDragging) return;
-  const dx = (e.clientX - lastMouse.x) / width * PARAMS.zoom * 2;
-  const dy = (e.clientY - lastMouse.y) / height * PARAMS.zoom * 2;
-  PARAMS.offsetX -= dx;
-  PARAMS.offsetY += dy;
-  lastMouse = { x: e.clientX, y: e.clientY };
+    if(e.buttons === 1){
+        const dx = e.movementX * PARAMS.zoom / 400;
+        const dy = e.movementY * PARAMS.zoom / 400;
+        PARAMS.offsetX -= dx;
+        PARAMS.offsetY += dy;
+    }
 });
 
 overlayCanvas.addEventListener('wheel', (e) => {
@@ -169,7 +162,6 @@ function drawOverlay() {
     overlayCtx.lineTo(p.x + dx, p.y + dy);
   }
 
-    // パンの量がおかしい
   for (let x of generateTicks(left, right, spacing, 5)) {
     const p = complexToScreen(x, bottom);
     drawLine(p, 0, 15);
@@ -188,6 +180,7 @@ function drawOverlay() {
   overlayCtx.stroke();
 }
 
+
 // === Animate ===
 function animate() {
     material.uniforms.uZoom.value = PARAMS.zoom;
@@ -205,3 +198,6 @@ function animate() {
     requestAnimationFrame(animate);
 }
 animate();
+
+// todo
+// dirtyなときだけ描画
