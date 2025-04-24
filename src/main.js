@@ -106,15 +106,32 @@ overlayCanvas.addEventListener('wheel', (e) => {
 });
 
 // === Draw Overlay: Grid & Info ===
+function calculateGridSpacing(zoom) {
+    const base = Math.pow(10, Math.floor(Math.log10(zoom)));
+    return base;
+}
+
+function generateTicks(min, max, spacing, maxNum){
+    const ticks = [];
+    for (let val = Math.ceil(min / spacing) * spacing; val <= max; val += spacing) {
+        ticks.push(val);
+    }
+    const s = Math.ceil(ticks.length / maxNum);
+    const centerIndex = (min < 0 && max > 0)
+        ? ticks.indexOf(Math.min.apply(null, ticks.map(Math.abs)))
+        : Math.ceil(ticks.length / 2);
+    return ticks.filter((_, i) => (centerIndex + i) % s == 0);
+}
+
 function drawOverlay() {
   overlayCtx.clearRect(0, 0, width, height);
   overlayCtx.fillStyle = 'white';
   overlayCtx.font = '14px sans-serif';
-  overlayCtx.fillText(`Zoom: ${PARAMS.zoom.toFixed(2)}`, 10, 20);
+  overlayCtx.fillText(`Zoom: ${(1/PARAMS.zoom).toFixed(4)}`, 10, 20);
   overlayCtx.fillText(`Offset: (${PARAMS.offsetX.toFixed(2)}, ${PARAMS.offsetY.toFixed(2)})`, 10, 40);
     overlayCtx.fillText(`C: ${PARAMS.uC_re.toFixed(2)}+${PARAMS.uC_im.toFixed(2)}i`, 10, 60);
 
-  const spacing = 0.1 * PARAMS.zoom;
+  const spacing = calculateGridSpacing(PARAMS.zoom);
   overlayCtx.strokeStyle = 'rgba(255,255,255,0.2)';
   overlayCtx.beginPath();
 
@@ -123,25 +140,49 @@ function drawOverlay() {
   overlayCtx.textAlign = 'center';
   overlayCtx.textBaseline = 'top';
 
-  for (let x = -1; x <= 1; x += spacing) {
-    const px = (x - PARAMS.offsetX) / PARAMS.zoom * width / 2 + width / 2;
-    overlayCtx.moveTo(px, 0);
-    overlayCtx.lineTo(px, height);
-    if (px > 0 && px < width) {
-      overlayCtx.fillText(x.toFixed(2), px, 2);
-    }
+  const aspect = width / height;
+  const viewWidth = 2 * PARAMS.zoom * aspect;
+  const viewHeight = 2 * PARAMS.zoom;
+
+  const left = PARAMS.offsetX - viewWidth / 2;
+  const right = PARAMS.offsetX + viewWidth / 2;
+  const top = PARAMS.offsetY - viewHeight / 2;
+  const bottom = PARAMS.offsetY + viewHeight / 2;
+
+  function complexToScreen(x, y) {
+    let uv = {
+        x: (x - PARAMS.offsetX) / PARAMS.zoom,
+        y: -(y - PARAMS.offsetY) / PARAMS.zoom,
+    };
+
+    uv.x /= aspect;
+
+    const screen = {
+        x: (uv.x + 1.0) * 0.5 * width,
+        y: (uv.y + 1.0) * 0.5 * height
+    };
+    return screen;
+  }
+
+  const drawLine = (p, dx, dy) => {
+    overlayCtx.moveTo(p.x, p.y);
+    overlayCtx.lineTo(p.x + dx, p.y + dy);
+  }
+
+    // パンの量がおかしい
+  for (let x of generateTicks(left, right, spacing, 5)) {
+    const p = complexToScreen(x, bottom);
+    drawLine(p, 0, 15);
+    overlayCtx.fillText(x.toFixed(2), p.x, 20);
   }
 
   overlayCtx.textAlign = 'left';
   overlayCtx.textBaseline = 'middle';
 
-  for (let y = -1; y <= 1; y += spacing) {
-    const py = (y - PARAMS.offsetY) / PARAMS.zoom * height / 2 + height / 2;
-    overlayCtx.moveTo(0, py);
-    overlayCtx.lineTo(width, py);
-    if (py > 0 && py < height) {
-      overlayCtx.fillText(y.toFixed(2), 2, py);
-    }
+  for (let y of generateTicks(top, bottom, spacing, 5)) {
+    const p = complexToScreen(left, y);
+    drawLine(p, 15, 0);
+    overlayCtx.fillText(y.toFixed(2), 20, p.y);
   }
 
   overlayCtx.stroke();
