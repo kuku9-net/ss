@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {Pane} from 'tweakpane';
+import juliaFrag from './julia.frag?raw';
 
 // === Canvas Setup ===
 const threeCanvas = document.getElementById('threeCanvas');
@@ -20,36 +21,28 @@ const quad = new THREE.PlaneGeometry(2, 2);
 
 // === Tweakpane ===
 const PARAMS = {
-  zoom: 1.0,
-  offsetX: 0.0,
-  offsetY: 0.0,
-  value: 10,
+    zoom: 1.0,
+    offsetX: 0.0,
+    offsetY: 0.0,
+    uC_re: -0.8,
+    uC_im: 0.156,
 };
 const pane = new Pane();
-pane.addBinding(PARAMS, 'value', { min: 1, max: 100, step: 1 });
+pane.addBinding(PARAMS, 'uC_re', { min: -1, max: 1, step: 0.01 });
+pane.addBinding(PARAMS, 'uC_im', { min: -1, max: 1, step: 0.01 });
 
 // === ShaderMaterial ===
 const material = new THREE.ShaderMaterial({
-  vertexShader: `void main() { gl_Position = vec4(position, 1.0); }`,
-  fragmentShader: `
-    precision highp float;
-    uniform vec2 uResolution;
-    uniform float uZoom;
-    uniform vec2 uOffset;
-    void main() {
-      vec2 uv = (gl_FragCoord.xy / uResolution) * 2.0 - 1.0;
-      uv.x *= uResolution.x / uResolution.y;
-      uv = uv * uZoom + uOffset;
-      float d = length(uv);
-      vec3 color = vec3(smoothstep(0.3, 0.31, d));
-      gl_FragColor = vec4(color, 1.0);
+    vertexShader: `void main() { gl_Position = vec4(position, 1.0); }`,
+    fragmentShader: juliaFrag,
+    uniforms: {
+        uResolution: { value: new THREE.Vector2(width, height) },
+        uZoom: { value: PARAMS.zoom },
+        uC: {value: new THREE.Vector2(PARAMS.uC_re, PARAMS.uC_im)},
+        uMaxIter: {value: 100},
+        uThreshold: {value: 2.0},
+        uOffset: { value: new THREE.Vector2(PARAMS.offsetX, PARAMS.offsetY) },
     }
-  `,
-  uniforms: {
-    uResolution: { value: new THREE.Vector2(width, height) },
-    uZoom: { value: PARAMS.zoom },
-    uOffset: { value: new THREE.Vector2(PARAMS.offsetX, PARAMS.offsetY) },
-  }
 });
 scene.add(new THREE.Mesh(quad, material));
 
@@ -84,7 +77,7 @@ function drawOverlay() {
   overlayCtx.font = '14px sans-serif';
   overlayCtx.fillText(`Zoom: ${PARAMS.zoom.toFixed(2)}`, 10, 20);
   overlayCtx.fillText(`Offset: (${PARAMS.offsetX.toFixed(2)}, ${PARAMS.offsetY.toFixed(2)})`, 10, 40);
-  overlayCtx.fillText(`Value: ${PARAMS.value}`, 10, 60);
+    overlayCtx.fillText(`C: ${PARAMS.uC_re.toFixed(2)}+${PARAMS.uC_im.toFixed(2)}i`, 10, 60);
 
   const spacing = 0.1 * PARAMS.zoom;
   overlayCtx.strokeStyle = 'rgba(255,255,255,0.2)';
@@ -121,10 +114,11 @@ function drawOverlay() {
 
 // === Animate ===
 function animate() {
-  material.uniforms.uZoom.value = PARAMS.zoom;
-  material.uniforms.uOffset.value.set(PARAMS.offsetX, PARAMS.offsetY);
-  renderer.render(scene, camera);
-  drawOverlay();
-  requestAnimationFrame(animate);
+    material.uniforms.uZoom.value = PARAMS.zoom;
+    material.uniforms.uOffset.value.set(PARAMS.offsetX, PARAMS.offsetY);
+    material.uniforms.uC.value.set(PARAMS.uC_re, PARAMS.uC_im);
+    renderer.render(scene, camera);
+    drawOverlay();
+    requestAnimationFrame(animate);
 }
 animate();
