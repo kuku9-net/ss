@@ -2,6 +2,29 @@ import * as THREE from 'three';
 import {Pane} from 'tweakpane';
 import juliaFrag from './julia.frag?raw';
 
+const juliaParams = {
+    uC: {
+        label: "C", type: "complex", initial: [-0.8, 0.156],
+        range: [[-1, 1, 1e-3], [-1, 1, 1e-3]]
+    },
+    /*
+    c = −0.123 + 0.745i 、吸引3周期点を持つ場合、ドゥアディのウサギ
+    c = 0.4 + 0.3i 、カントール集合（ファトゥ塵）
+    c = −1 、吸引2周期点を持つ場合
+    c = −0.75 、吸引2周期点を持つ場
+    c = −0.1 + 0.1i 、1つの単純閉曲線、擬円
+    c = i 、樹形突起（デンドライト）
+     */
+    uMaxIter: {
+        label: "max iter.", type: "i32", initial: 300,
+        range: [50, 2000, 100]
+    },
+    uThreshold: {
+        label: "threshold", type: "f32", initial: 2.0,
+        range: [1.0, 5.0, 0.1]
+    }
+};
+
 // === Canvas Setup ===
 const threeCanvas = document.getElementById('threeCanvas');
 const overlayCanvas = document.getElementById('overlayCanvas');
@@ -24,25 +47,37 @@ const PARAMS = {
     zoom: 1.0,
     offsetX: 0.0,
     offsetY: 0.0,
-    uC_re: -0.8,
-    uC_im: 0.156,
 };
 const pane = new Pane();
-pane.addBinding(PARAMS, 'uC_re', { min: -1, max: 1, step: 0.01 });
-pane.addBinding(PARAMS, 'uC_im', { min: -1, max: 1, step: 0.01 });
+const uniforms = {
+    uResolution: { value: new THREE.Vector2(width, height) },
+    uZoom: { value: PARAMS.zoom },
+    uOffset: { value: new THREE.Vector2(PARAMS.offsetX, PARAMS.offsetY) },
+}
+const params = juliaParams;
+for(const k in params){
+    const {label, type, initial, range} = params[k];
+    if(type === "complex"){
+        uniforms[k] = {value: new THREE.Vector2(initial[0], initial[1])};
+        PARAMS[k + "_re"] = initial[0];
+        pane.addBinding(PARAMS, k + '_re',
+            { label: label + ".re", min: range[0][0], max: range[0][1], step: range[0][2] });
+        PARAMS[k + "_im"] = initial[1];
+        pane.addBinding(PARAMS, k + '_im',
+            { label: label + ".im", min: range[1][0], max: range[1][1], step: range[1][2] });
+    }else{
+        uniforms[k] = {value: initial};
+        PARAMS[k] = initial;
+        pane.addBinding(PARAMS, k,
+            { label: label, min: range[0], max: range[1], step: range[2] });
+    }
+}
 
 // === ShaderMaterial ===
 const material = new THREE.ShaderMaterial({
     vertexShader: `void main() { gl_Position = vec4(position, 1.0); }`,
     fragmentShader: juliaFrag,
-    uniforms: {
-        uResolution: { value: new THREE.Vector2(width, height) },
-        uZoom: { value: PARAMS.zoom },
-        uC: {value: new THREE.Vector2(PARAMS.uC_re, PARAMS.uC_im)},
-        uMaxIter: {value: 100},
-        uThreshold: {value: 2.0},
-        uOffset: { value: new THREE.Vector2(PARAMS.offsetX, PARAMS.offsetY) },
-    }
+    uniforms: uniforms
 });
 scene.add(new THREE.Mesh(quad, material));
 
@@ -116,7 +151,14 @@ function drawOverlay() {
 function animate() {
     material.uniforms.uZoom.value = PARAMS.zoom;
     material.uniforms.uOffset.value.set(PARAMS.offsetX, PARAMS.offsetY);
-    material.uniforms.uC.value.set(PARAMS.uC_re, PARAMS.uC_im);
+    for(const k in params){
+        const {type} = params[k];
+        if(type === "complex"){
+            material.uniforms[k].value.set(PARAMS[k + "_re"], PARAMS[k + "_im"]);
+        }else{
+            material.uniforms[k].value = PARAMS[k];
+        }
+    }
     renderer.render(scene, camera);
     drawOverlay();
     requestAnimationFrame(animate);
