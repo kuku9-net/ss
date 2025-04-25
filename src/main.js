@@ -160,10 +160,28 @@ function drawGrid(){
     gridCtx.lineTo(p.x + dx, p.y + dy);
   }
 
+  function formatNumber(num) {
+      const abs = Math.round(Math.abs(num) * 1e8) / 1e8;
+      const sign = num < 0 ? "-" : "";
+
+      // 符号なしで文字数が5以下ならそのまま（toStringで良い）
+      const raw = abs.toString();
+      if (raw.replace('.', '').length <= 5) {
+          return sign + raw;
+      }
+
+      // 指数表記で桁を合わせる（有効数字5桁）
+      let exp = abs.toExponential(5); // 例えば 1.2345e+6
+      // 指数表記にした後、無駄な0や"+"を削って短縮
+      exp = exp.replace("e+", "e").replace(/(\.\d*?)0+(?=e|$)/, "$1").replace(/\.e/, "e");
+
+      return sign + exp;
+  }
+
   for (let x of generateTicks(left, right, spacing, 5)) {
     const p = complexToScreen(x, bottom);
     drawLine(p, 0, 15);
-    gridCtx.fillText(x.toFixed(2), p.x, 20);
+    gridCtx.fillText(formatNumber(x), p.x, 20);
   }
 
   gridCtx.textAlign = 'left';
@@ -172,7 +190,7 @@ function drawGrid(){
   for (let y of generateTicks(top, bottom, spacing, 5)) {
     const p = complexToScreen(left, y);
     drawLine(p, 15, 0);
-    gridCtx.fillText(y.toFixed(2), 20, p.y);
+    gridCtx.fillText(formatNumber(y), 20, p.y);
   }
 
   gridCtx.stroke();
