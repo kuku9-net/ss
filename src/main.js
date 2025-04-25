@@ -109,15 +109,15 @@ function calculateGridSpacing(zoom) {
 }
 
 function generateTicks(min, max, spacing, maxNum){
+    const iMin = Math.ceil(min/spacing);
+    const iMax = Math.ceil(max/spacing);
+    const iSpacing = Math.max(1, Math.ceil((iMax - iMin) / maxNum));
+    const iPhase = iMin % iSpacing;
     const ticks = [];
-    for (let val = Math.ceil(min / spacing) * spacing; val <= max; val += spacing) {
-        ticks.push(val);
+    for (let i = iMin - iPhase; i < iMax; i += iSpacing) {
+        ticks.push(i * spacing);
     }
-    const s = Math.ceil(ticks.length / maxNum);
-    const centerIndex = (min < 0 && max > 0)
-        ? ticks.indexOf(Math.min.apply(null, ticks.map(Math.abs)))
-        : Math.ceil(ticks.length / 2);
-    return ticks.filter((_, i) => (centerIndex + i) % s == 0);
+    return ticks;
 }
 function drawGrid(){
   gridCtx.clearRect(0, 0, width, height);
