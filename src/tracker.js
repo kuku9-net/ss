@@ -13,6 +13,7 @@ export function create(obj) {
       // `isDirty` で dirty 状態を取得できるようにする
       if (key === 'isDirty') return state.dirty;
       if (key === 'resetDirty') return () => { state.dirty = false; };
+      if (key === 'setDirty') return () => { state.dirty = true; };
       if (key === 'toString') {
         return () => JSON.stringify(target, null, 2);
       }

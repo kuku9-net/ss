@@ -14,6 +14,7 @@ export function Viewer(leftContainer, rightContainer, params){
         zoom: 1.0,
         offsetX: 0.0,
         offsetY: 0.0,
+        showPhase: true,
     });
     let variables = tracker.create({});
 
@@ -45,6 +46,20 @@ export function Viewer(leftContainer, rightContainer, params){
         }
     }
 
+    const btn = pane.addButton({
+        title: 'phase'
+    });
+
+    btn.on('click', () => {
+        // containerのサイズ変更によってPanel側で処理を変える
+        if(rightContainer.style.display === "none"){
+            rightContainer.style.display = "block";
+            rightContainer.style.flex = "1";
+        }else{
+            rightContainer.style.display = "none";
+            rightContainer.style.flex = "0";
+        }
+    });
     const viewState = {paramConfig, containerWidth, containerHeight, viewParams, variables};
 
     const leftAnimate = Panel(leftContainer, uniformsLR[0], params.fragment, viewState);
@@ -60,25 +75,47 @@ export function Viewer(leftContainer, rightContainer, params){
     animate();
 }
 
+function resetCanvasSize(container){
+    const threeCanvas = container.querySelector('.threeCanvas');
+    const gridCanvas = container.querySelector('.gridCanvas');
+    const overlayCanvas = container.querySelector('.overlayCanvas');
+
+    for(const c of [threeCanvas, gridCanvas, overlayCanvas]){
+        c.width = container.clientWidth;
+        c.height = container.clientHeight;
+    }
+
+    return {threeCanvas, gridCanvas, overlayCanvas};
+}
+
 export function Panel(container, uniforms, fragment, viewState){
-    const {containerWidth, containerHeight, paramConfig, viewParams, variables} = viewState
+    const {paramConfig, viewParams, variables} = viewState
     container.innerHTML = `<canvas class="threeCanvas"></canvas>
     <canvas class="gridCanvas"></canvas>
     <canvas class="overlayCanvas"></canvas>`
 
-    const threeCanvas = container.querySelector('.threeCanvas');
-    const gridCanvas = container.querySelector('.gridCanvas');
+    const {threeCanvas, gridCanvas, overlayCanvas} = resetCanvasSize(container);
     const gridCtx = gridCanvas.getContext('2d');
-    const overlayCanvas = container.querySelector('.overlayCanvas');
     const overlayCtx = overlayCanvas.getContext('2d');
 
-    for(const c of [threeCanvas, gridCanvas, overlayCanvas]){
-        c.width = containerWidth;
-        c.height = containerHeight;
-    }
-
     const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas });
-    renderer.setSize(containerWidth, containerHeight);
+    let isHidden = true;
+    const observer = new ResizeObserver(entries => {
+        for (const entry of entries) {
+            const { width, height } = entry.contentRect;
+            if(width){
+                resetCanvasSize(container);
+                renderer.setSize(width, height);
+                material.uniforms.uResolution.value.set(width, height);
+                isHidden = false;
+                variables.setDirty(); // to redraw
+            }else{
+                isHidden = true;
+            }
+        }
+    });
+    observer.observe(container);
+
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const scene = new THREE.Scene();
     const quad = new THREE.PlaneGeometry(2, 2);
@@ -107,6 +144,7 @@ export function Panel(container, uniforms, fragment, viewState){
 
 
     function animate() {
+        if(isHidden) return;
         if(viewParams.isDirty || variables.isDirty){
             material.uniforms.uZoom.value = viewParams.zoom;
             material.uniforms.uOffset.value.set(viewParams.offsetX, viewParams.offsetY);
