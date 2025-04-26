@@ -1,0 +1,133 @@
+import * as THREE from 'three';
+import {Pane} from 'tweakpane';
+import * as tracker from './tracker.js';
+import {drawGrid} from './grid.js';
+import {drawOverlay} from './overlay.js';
+
+export function Viewer(leftContainer, rightContainer, params){
+    const {paramConfig} = params;
+    // fixme: leftとrightでサイズが同じと想定している
+    const containerWidth = leftContainer.clientWidth;
+    const containerHeight = leftContainer.clientHeight;
+
+    let viewParams = tracker.create ({
+        zoom: 1.0,
+        offsetX: 0.0,
+        offsetY: 0.0,
+    });
+    let variables = tracker.create({});
+
+    const pane = new Pane();
+    const uniformsLR = [true, false].map((isLeft) => {
+        return {
+            isLeft: {value: isLeft},
+            uResolution: { value: new THREE.Vector2(containerWidth, containerHeight) },
+            uZoom: { value: viewParams.zoom },
+            uOffset: { value: new THREE.Vector2(viewParams.offsetX, viewParams.offsetY) },
+        }
+    });
+
+    for(const k in paramConfig){
+        const {label, type, initial, range} = paramConfig[k];
+        if(type === "complex"){
+            uniformsLR.forEach((uniforms) => {uniforms[k] = {value: new THREE.Vector2(initial[0], initial[1])}});
+            variables[k + "_re"] = initial[0];
+            pane.addBinding(variables, k + '_re',
+                { label: label + ".re", min: range[0][0], max: range[0][1], step: range[0][2] });
+            variables[k + "_im"] = initial[1];
+            pane.addBinding(variables, k + '_im',
+                { label: label + ".im", min: range[1][0], max: range[1][1], step: range[1][2] });
+        }else{
+            uniformsLR.forEach((uniforms) => {uniforms[k] = {value: initial};});
+            variables[k] = initial;
+            pane.addBinding(variables, k,
+                { label: label, min: range[0], max: range[1], step: range[2] });
+        }
+    }
+
+    const viewState = {paramConfig, containerWidth, containerHeight, viewParams, variables};
+
+    const leftAnimate = Panel(leftContainer, uniformsLR[0], params.fragment, viewState);
+    const rightAnimate = Panel(rightContainer, uniformsLR[1], params.fragment, viewState);
+
+    function animate(){
+        leftAnimate();
+        rightAnimate();
+        viewParams.resetDirty()
+        variables.resetDirty()
+        requestAnimationFrame(animate);
+    }
+    animate();
+}
+
+export function Panel(container, uniforms, fragment, viewState){
+    const {containerWidth, containerHeight, paramConfig, viewParams, variables} = viewState
+    container.innerHTML = `<canvas class="threeCanvas"></canvas>
+    <canvas class="gridCanvas"></canvas>
+    <canvas class="overlayCanvas"></canvas>`
+
+    const threeCanvas = container.querySelector('.threeCanvas');
+    const gridCanvas = container.querySelector('.gridCanvas');
+    const gridCtx = gridCanvas.getContext('2d');
+    const overlayCanvas = container.querySelector('.overlayCanvas');
+    const overlayCtx = overlayCanvas.getContext('2d');
+
+    for(const c of [threeCanvas, gridCanvas, overlayCanvas]){
+        c.width = containerWidth;
+        c.height = containerHeight;
+    }
+
+    const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas });
+    renderer.setSize(containerWidth, containerHeight);
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const scene = new THREE.Scene();
+    const quad = new THREE.PlaneGeometry(2, 2);
+
+    const material = new THREE.ShaderMaterial({
+        vertexShader: `void main() { gl_Position = vec4(position, 1.0); }`,
+        fragmentShader: fragment,
+        uniforms: uniforms
+    });
+    scene.add(new THREE.Mesh(quad, material));
+
+    overlayCanvas.addEventListener('mousemove', (e) => {
+        if(e.buttons === 1){
+            const dx = e.movementX * viewParams.zoom / 400;
+            const dy = e.movementY * viewParams.zoom / 400;
+            viewParams.offsetX -= dx;
+            viewParams.offsetY += dy;
+        }
+    });
+
+    overlayCanvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY > 0 ? 1.1 : 0.9;
+        viewParams.zoom *= delta;
+    });
+
+
+    function animate() {
+        if(viewParams.isDirty || variables.isDirty){
+            material.uniforms.uZoom.value = viewParams.zoom;
+            material.uniforms.uOffset.value.set(viewParams.offsetX, viewParams.offsetY);
+            for(const k in paramConfig){
+                const {type} = paramConfig[k];
+                if(type === "complex"){
+                    material.uniforms[k].value.set(
+                        variables[k + "_re"],
+                        variables[k + "_im"]);
+                }else{
+                    material.uniforms[k].value = variables[k];
+                }
+            }
+            renderer.render(scene, camera);
+            drawOverlay(overlayCtx, viewState);
+        }
+
+        if(viewParams.isDirty){
+            drawGrid(gridCtx, viewState);
+        }
+    }
+
+    return animate;
+}

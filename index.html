@@ -8,12 +8,20 @@
     <style>
       body { margin: 0; overflow: hidden; }
       canvas { position: absolute; top: 0; left: 0; display: block; }
+      .panel-parent {
+          display: flex;
+          position: absolute; top:0; bottom:0; left:0; right: 0;
+      }
+      .panel { position: relative; height: 100%; width: 50%;}
+      #left-panel { background: pink;}
+      #right-panel { background: yellow;}
     </style>
   </head>
   <body>
-    <canvas id="threeCanvas"></canvas>
-    <canvas id="gridCanvas"></canvas>
-    <canvas id="overlayCanvas"></canvas>
+    <div class="panel-parent">
+      <div id="left-panel" class="panel"></div>
+      <div id="right-panel" class="panel"></div>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

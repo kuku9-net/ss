@@ -4,8 +4,8 @@ uniform float uTime;
 uniform vec2 uC;
 uniform vec2 uOffset;
 uniform float uZoom;
-uniform bool uSeparation;
 uniform int uMaxIter;
+uniform bool isLeft;
 uniform float uThreshold;
 
 const int TrueMaxIter = 5000;
@@ -52,22 +52,9 @@ void draw(vec2 uv, bool isLeft){
 }
 
 void main() {
-  if(uSeparation){
-    float screenWidth = uResolution.x * 0.5;
-    bool isLeft = gl_FragCoord.x < screenWidth;
-    vec2 uv = gl_FragCoord.xy;
-    uv.x = mod(uv.x, screenWidth) / screenWidth;
-    uv.y /= uResolution.y;
-    uv = uv * 2.0 - 1.0;
-    uv.x *= uResolution.x / uResolution.y;
-    uv *= uZoom; /* sin(0.01 * uTime) + 1.0; */
-    uv += uOffset;
-    draw(uv, isLeft);
-  }else{
     vec2 uv = (gl_FragCoord.xy / uResolution.xy) * 2.0 - 1.0;
     uv.x *= uResolution.x / uResolution.y;
     uv *= uZoom; /* sin(0.01 * uTime) + 1.0; */
     uv += uOffset;
-    draw(uv, true);
-  }
+    draw(uv, isLeft);
 }
