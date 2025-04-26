@@ -121,7 +121,9 @@ export function Panel(container, uniforms, fragment, viewState){
                 }
             }
             renderer.render(scene, camera);
-            drawOverlay(overlayCtx, viewState);
+            if(material.uniforms.isLeft.value){
+                drawOverlay(overlayCtx, viewState);
+            }
         }
 
         if(viewParams.isDirty){
