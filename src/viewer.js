@@ -115,7 +115,8 @@ export function Panel(container, uniforms, fragment, viewState){
                 renderer.setSize(width, height);
                 material.uniforms.uResolution.value.set(width, height);
                 isHidden = false;
-                variables.setDirty(); // to redraw
+                viewParams.setDirty(); // to redraw
+                variables.setDirty();  // to redraw
             }else{
                 isHidden = true;
             }
@@ -150,7 +151,7 @@ export function Panel(container, uniforms, fragment, viewState){
     });
 
     function animate() {
-        if(isHidden) return;
+        if(isHidden) return false;
         if(viewParams.isDirty || variables.isDirty){
             material.uniforms.uZoom.value = viewParams.zoom;
             material.uniforms.uOffset.value.set(viewParams.offsetX, viewParams.offsetY);
@@ -174,6 +175,7 @@ export function Panel(container, uniforms, fragment, viewState){
         if(viewParams.isDirty){
             drawGrid(gridCtx, viewState);
         }
+        return true;
     }
 
     return animate;

@@ -1,5 +1,5 @@
 export function create(obj) {
-  const state = {dirty: false};
+  const state = {dirty: true};
 
   const proxy = new Proxy(obj, {
     set(target, key, value) {
