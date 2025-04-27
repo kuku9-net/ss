@@ -41,5 +41,5 @@ const juliaConfig = {
 
 const left = document.querySelector("#left-panel");
 const right = document.querySelector("#right-panel");
-Viewer(left, right, {fragment: juliaFrag, paramConfig: juliaConfig});
-//Viewer(left, right, {fragment: ssFrag, paramConfig: ssConfig});
+//Viewer(left, right, {fragment: juliaFrag, paramConfig: juliaConfig});
+Viewer(left, right, {fragment: ssFrag, paramConfig: ssConfig});

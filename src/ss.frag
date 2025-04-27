@@ -119,13 +119,17 @@ void draw_f_n(vec2 uv){
 
 const vec3 backgroundColor = vec3(0.);
 
+float roundToStep(float t, float step) {
+    return round(t / step) * step;
+}
+
 float logSmoothFade(float x) {
   float pMin = uScale.x;
   float pMax = uScale.y;
 
   float logX = log(x) / log(10.0); // log10(x)
   float t = (logX - pMin) / (pMax - pMin);
-  return 1.0 - smoothstep(0.0, 1.0, t);
+  return roundToStep(1.0 - smoothstep(0.0, 1.0, t), 0.1);
 }
 
 vec3 colorNorm(vec3 frontColor, vec2 v){
