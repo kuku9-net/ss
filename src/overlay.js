@@ -2,7 +2,7 @@ const fontHeight = 20
 
 export function drawOverlay(ctx, {containerWidth, containerHeight, paramConfig, viewParams, variables}) {
     ctx.clearRect(0, 0, containerWidth, containerHeight);
-    ctx.fillStyle = 'white';
+    ctx.fillStyle = 'black';
     ctx.font = '14px sans-serif';
     ctx.fillText(`Zoom: ${(1/viewParams.zoom).toFixed(4)}`, 10, fontHeight * 1);
     ctx.fillText(`Offset: (${viewParams.offsetX.toFixed(2)}, ${viewParams.offsetY.toFixed(2)})`, 10, fontHeight * 2);

@@ -19,11 +19,11 @@ export function drawGrid(gridCtx, {containerWidth, containerHeight, viewParams})
   gridCtx.clearRect(0, 0, containerWidth, containerHeight);
 
   const spacing = calculateGridSpacing(viewParams.zoom);
-  gridCtx.strokeStyle = 'rgba(255,255,255,0.2)';
+  gridCtx.strokeStyle = 'rgba(0,0,0,0.2)';
   gridCtx.beginPath();
 
   gridCtx.font = '10px monospace';
-  gridCtx.fillStyle = 'rgba(255,255,255,0.5)';
+  gridCtx.fillStyle = 'rgba(0,0,0,0.5)';
   gridCtx.textAlign = 'center';
   gridCtx.textBaseline = 'top';
 
