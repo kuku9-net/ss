@@ -14,6 +14,8 @@ export function Viewer(leftContainer, rightContainer, params){
         zoom: 1.0,
         offsetX: 0.0,
         offsetY: 0.0,
+        uScaleMin: -5,
+        uScaleMax: 1,
         showPhase: true,
     });
     let variables = tracker.create({});
@@ -22,6 +24,7 @@ export function Viewer(leftContainer, rightContainer, params){
     const uniformsLR = [true, false].map((isLeft) => {
         return {
             isLeft: {value: isLeft},
+            uScale: { value: new THREE.Vector2(viewParams.uScaleMin, viewParams.uScaleMax)},
             uResolution: { value: new THREE.Vector2(containerWidth, containerHeight) },
             uZoom: { value: viewParams.zoom },
             uOffset: { value: new THREE.Vector2(viewParams.offsetX, viewParams.offsetY) },
@@ -47,7 +50,7 @@ export function Viewer(leftContainer, rightContainer, params){
     }
 
     const btn = pane.addButton({
-        title: 'phase'
+        title: 'toggle phase'
     });
 
     btn.on('click', () => {
@@ -60,6 +63,10 @@ export function Viewer(leftContainer, rightContainer, params){
             rightContainer.style.flex = "0";
         }
     });
+
+    pane.addBinding(viewParams, "uScaleMin", {label: "10^min", min: -10, max: -1, step: 1})
+    pane.addBinding(viewParams, "uScaleMax", {label: "10^max", min: 0, max: 5, step: 1})
+
     const viewState = {paramConfig, containerWidth, containerHeight, viewParams, variables};
 
     const leftAnimate = Panel(leftContainer, uniformsLR[0], params.fragment, viewState);
@@ -142,12 +149,12 @@ export function Panel(container, uniforms, fragment, viewState){
         viewParams.zoom *= delta;
     });
 
-
     function animate() {
         if(isHidden) return;
         if(viewParams.isDirty || variables.isDirty){
             material.uniforms.uZoom.value = viewParams.zoom;
             material.uniforms.uOffset.value.set(viewParams.offsetX, viewParams.offsetY);
+            material.uniforms.uScale.value.set(viewParams.uScaleMin, viewParams.uScaleMax);
             for(const k in paramConfig){
                 const {type} = paramConfig[k];
                 if(type === "complex"){

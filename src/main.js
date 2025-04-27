@@ -1,6 +1,21 @@
 import {Viewer} from './viewer.js';
 import juliaFrag from './julia.frag?raw';
+import ssFrag from './ss.frag?raw';
 
+const ssConfig = {
+    uM: {
+        label: "μ", type: "complex", initial: [0.5, 0.0],
+        range: [[-1, 1, 1e-4], [-1, 1, 1e-4]], show:true
+    },
+    uN: {
+        label: "n", type: "i32", initial: 2,
+        range: [1, 5, 1], show:true
+    },
+    a: {
+        label: "a", type: "f32", initial: 0,
+        range: [-10, 10, 1e-3], show:true
+    }
+}
 const juliaConfig = {
     uC: {
         label: "C", type: "complex", initial: [-0.8, 0.156],
@@ -26,4 +41,5 @@ const juliaConfig = {
 
 const left = document.querySelector("#left-panel");
 const right = document.querySelector("#right-panel");
-Viewer(left, right, {fragment: juliaFrag, paramConfig: juliaConfig});
+//Viewer(left, right, {fragment: juliaFrag, paramConfig: juliaConfig});
+Viewer(left, right, {fragment: ssFrag, paramConfig: ssConfig});
