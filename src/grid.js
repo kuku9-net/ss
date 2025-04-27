@@ -6,7 +6,7 @@ function calculateGridSpacing(zoom) {
 function generateTicks(min, max, spacing, maxNum){
     const iMin = Math.ceil(min/spacing);
     const iMax = Math.ceil(max/spacing);
-    const iSpacing = Math.max(1, Math.ceil((iMax - iMin) / maxNum));
+    const iSpacing = Math.max(1, Math.ceil((max - min) / spacing / maxNum));
     const iPhase = iMin % iSpacing;
     const ticks = [];
     for (let i = iMin - iPhase; i < iMax; i += iSpacing) {
