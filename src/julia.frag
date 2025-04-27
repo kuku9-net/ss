@@ -30,7 +30,7 @@ vec3 colorPhase(vec2 v){
 
 void draw(vec2 uv, bool isLeft){
     vec2 z = uv;
-    int last = TrueMaxIter;
+    int last = uMaxIter;
     for (int i = 0; i < TrueMaxIter; i++) {
         if (i > uMaxIter){
            break;
@@ -45,7 +45,8 @@ void draw(vec2 uv, bool isLeft){
         }
     }
     if(isLeft){
-        gl_FragColor = vec4(vec2(float(last) / float(uMaxIter)) * vec2(1.0, 0.3), 0., 1.0);
+        float t = float(last) / float(uMaxIter);
+        gl_FragColor = vec4(vec2(t) * vec2(1.0, 0.5), 0., t);
     }else{
         gl_FragColor = vec4(colorPhase(z), 1.0);
     }
