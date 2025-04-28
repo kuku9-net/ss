@@ -46,49 +46,6 @@ vec3 hsv2rgb(vec3 c) {
     return c.z * mix(vec3(1.0), rgb, c.y);
 }
 
-vec2 f(vec2 z){
-  vec2 numerator = c_mul3(uM, z, (ONE - a * z));
-  vec2 denominator = (ONE + c_mul(uM, (ONE - a) * z));
-  return  c_div(numerator, denominator) ;
-}
-
-vec2 f_n(int n, vec2 z){
-  vec2 z2 = z;
-  for(int i = 0; i < TrueMaxN; i++){
-    if(i >= n){
-      return z2;
-    }else{
-      z2 = f(z2);
-    }
-  }
-}
-
-vec2 test(vec2 z, float n){
-    vec2 i = vec2(0.0, 1.0);
-
-    vec2 numerator = c_mul((z - ONE * pow(a, n)), (z + ONE));
-    vec2 denominator = z - uM.x*i * pow(a, n) - ONE * pow(a, n);
-
-    return c_div(numerator, denominator);
-}
-
-vec4 A_and_D(int n, float a, vec2 z){
-  vec2 F = f_n(n, z);
-  vec2 alpha = ONE - a * F;
-  vec2 beta = ONE + (1. - a) * c_mul(uM, F);
-  vec2 gamma = c_mul(uM, z) - uM + ONE;
-
-  vec2 A = c_mul3(uM, F, alpha) - c_mul(beta, z);
-  vec2 D = c_mul3(beta, z, gamma);
-
-  return vec4(A.x, A.y, D.x, D.y);
-  /*
-  vec2 A = test(z, 1.0);
-  vec2 D = test(z, 3.0);
-  return vec4(A.x, A.y, D.x, D.y);
-  */
-}
-
 vec4 A_and_D_2(float a, vec2 z){
   vec2 A = a * (1. - 2.*a) * c_mul(c_mul(uM, uM), c_mul(z, z))
     - c_mul(uM + ONE, (1. - 2.*a) * c_mul(uM, z) + ONE);
@@ -141,26 +98,42 @@ vec4 A_and_D_22(float a, vec2 z){
   return vec4(A2.x, A2.y, D2.x, D2.y);
 }
 
-vec4 A_and_D_a(float a, vec2 z){
-     if(uN > 2){
-        //return A_and_D(uN, a, z);
-        return A_and_D_22(a, z);
-     }else{
-        // return A_and_D_2(a, z);
-        return A_and_D_3(a, z);
-     }
+void next(
+  in vec2 z,
+  in vec2 Np, in vec2 Dp, in vec2 Mp,
+  out vec2 Nn, out vec2 Dn, out vec2 Mn
+){
+  Mn = c_mul(uM, Mp);
+  Nn = c_mul(Np, Dp - a * c_mul3(Mp, z, Np));
+  Dn = c_mul(Dp, Dp + (1.-a) * c_mul3(Mn, z, Np));
 }
 
-void draw_f_n(vec2 uv){
-  vec2 fz = f_n(uN, uv);
+vec4 buildAandD(vec2 N, vec2 M, vec2 D, vec2 z){
+  vec2 X = c_mul(uM, z) - uM + ONE;
+  vec2 A = c_div(c_mul(M, N) - D, X);
+  return vec4(A.x, A.y, D.x, D.y);
+}
 
-  float hue = atan(fz.y, fz.x) / (2.0 * 3.14159265359) + 0.5;
-  float mag = length(fz);
-  float brightness = log(1.0 + mag) * 0.5;
+vec4 A_and_D(int n, float a, vec2 z){
+  vec2 N2 = c_mul((ONE - a * z),
+                  (ONE + (1.-a)*c_mul(uM, z) - a * c_mul3(uM, z, (ONE - a * z))));
+  vec2 M2 = c_mul(uM, uM);
+  vec2 alpha = ONE + (1. - a) * c_mul(uM, z);
+  vec2 beta = alpha + c_mul3(M2, (1. - a) * z, (ONE - a * z));
+  vec2 D2 = c_mul(alpha, beta);
 
-  vec3 rgb = hsv2rgb(vec3(hue, 1.0, brightness));
+  if(n == 2){
+    return buildAandD(N2, M2, D2, z);
+  }
+  vec2 Np = N2, Dp = D2, Mp = M2, Nn, Dn, Mn;
 
-  gl_FragColor = vec4(rgb, 1.0);
+  for(int i = 3; i <= TrueMaxN; i++){
+    next(z, Np, Dp, Mp, Nn, Dn, Mn);
+    if(i >= n){
+      return buildAandD(Nn, Mn, Dn, z);
+    }
+    Np = Nn; Dp = Dn; Mp = Mn;
+  }
 }
 
 const vec3 backgroundColor = vec3(0.);
@@ -211,8 +184,7 @@ vec4 add_color(vec3 a, vec3 b){
 }
 
 void draw_A_D(vec2 uv, bool isLeft){
-  // vec4 AD = A_and_D(uN, a, uv);
-  vec4 AD = A_and_D_a(a, uv);
+  vec4 AD = A_and_D(uN, a, uv);
   vec2 A = AD.xy;
   vec2 D = AD.zw;
   vec3 red = vec3(1., 0., 0.);
