@@ -28,7 +28,7 @@ const juliaConfig = {
 const ssConfig = {
     uN: {
         label: "n", type: "i32", initial: 2,
-        range: [1, 5, 1], show:true
+        range: [1, 8, 1], show:true
     },
     uM: {
         label: "μ", type: "complex", initial: [0.5, 0.0],

@@ -64,8 +64,8 @@ export function Viewer(leftContainer, rightContainer, params){
         }
     });
 
-    pane.addBinding(viewParams, "uScaleMin", {label: "10^min", min: -10, max: -1, step: 1})
-    pane.addBinding(viewParams, "uScaleMax", {label: "10^max", min: 0, max: 5, step: 1})
+    pane.addBinding(viewParams, "uScaleMin", {label: "10^min", min: -20, max: -1, step: 1})
+    pane.addBinding(viewParams, "uScaleMax", {label: "10^max", min: -4, max: 5, step: 1})
 
     const viewState = {paramConfig, containerWidth, containerHeight, viewParams, variables};
 
