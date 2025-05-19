@@ -36,7 +36,7 @@ const ssConfig = {
     },
     a: {
         label: "a", type: "f32", initial: 0,
-        range: [-10, 10, 1e-3], show:true
+        range: [-10, 10, 1e-2], show:true
     }
 }
 
